@@ -20,7 +20,7 @@ export const sampleClinic: ClinicProfile = {
   faq: [
     {
       question: '¿Cuál es el horario?',
-      answer: 'Atendemos de lunes a viernes de 8:00 a. m. a 12:00 m. y de 2:00 p. m. a 6:00 p. m., y los sábados de 8:00 a. m. a 12:00 m.',
+      answer: 'Atendemos de lunes a viernes de 8:00 a. m. a 6:00 p. m. en jornada continua, y los sábados de 8:00 a. m. a 12:00 m.',
       keywords: ['horario', 'hora', 'abren', 'cierran', 'atienden'],
     },
     {
