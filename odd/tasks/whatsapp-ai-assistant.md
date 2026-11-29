@@ -1,0 +1,28 @@
+# WhatsApp AI Assistant (portfolio project)
+Objective: AI WhatsApp assistant for a medical/dental clinic (FAQ, appointment booking, human handoff) with an admin panel. Branch: `feat/assistant-core`. Delivery: ask-on-risk. Test runner: Vitest (`pnpm test`, `pnpm test:e2e`).
+
+## Specs
+- S1 (L1, L3) "asistente de WhatsApp con IA para un negocio de ejemplo, como un consultorio o un restaurante" — example business: a clinic (assumption chosen by the agent).
+- S2 (L1) Stack: "Next.js para el panel de administración, Nest para el backend, la API de Claude para el asistente, WhatsApp Cloud API y una base de datos Postgres".
+- S3 (L1) "responde preguntas frecuentes, agenda citas y pasa la conversación a un humano cuando no sabe responder".
+- S4 (L1) "El dueño ve las conversaciones y las métricas en el panel".
+- S5 (L1) "con arquitectura hexagonal y tests desde el principio".
+- S6 (assumption) Runs locally without external keys using fake adapters; real Claude/WhatsApp adapters are selected by configuration.
+- S7 (assumption) Once a conversation is handed off to a human, the bot stops replying in it.
+- S8 (assumption) Appointments: 30-minute slots inside business hours, no double booking, no past slots.
+
+## Tasks
+- T1 S2,S5 — Scaffold pnpm monorepo + NestJS 12 api app (Observe telemetry removed). Route: inline. Status: done (commit: see L4).
+- T2 S3,S5,S7,S8 — Domain + application core (conversation, appointment book, HandleInboundMessage) with unit tests. Route: inline. Status: done — RED observed (modules missing), GREEN 22 tests.
+- T3 S6 — Fake assistant + console messaging + in-memory repos; simulator HTTP endpoint with e2e test. Route: inline. Status: done — RED observed, GREEN 28 unit + 3 e2e; manual curl: greeting, handoff, silence after handoff, 400, 404.
+- T4 S2,S3 — Claude assistant adapter (tool use: book_appointment, handoff_to_human). Route: inline. Status: pending.
+- T5 S2 — WhatsApp Cloud adapter: webhook verify, X-Hub-Signature-256 check, send API. Route: inline. Risk: item 2 (signature guard). Status: pending.
+- T6 S2 — Postgres persistence (repository adapters) + docker-compose. Route: inline. Status: pending.
+- T7 S4 — Next.js admin panel: conversations, handoff takeover, metrics. Route: inline. Status: pending.
+- T8 — README, architecture doc, demo script. Route: inline. Status: pending.
+
+## Log
+- L1 (2026-11-29, user accepted proposal "Sí, armémoslo") Proposal: "Proyecto de portafolio: asistente de WhatsApp con IA para un negocio de ejemplo, como un consultorio o un restaurante. Stack: Next.js para el panel de administración, Nest para el backend, la API de Claude para el asistente, WhatsApp Cloud API y una base de datos Postgres. Qué hace: responde preguntas frecuentes, agenda citas y pasa la conversación a un humano cuando no sabe responder. El dueño ve las conversaciones y las métricas en el panel." Plus: "construirlo con arquitectura hexagonal y tests desde el principio".
+- L2 Location: `E:\Github\drop\whatsapp-ai-assistant` (access to `E:\Github` was denied; user can move it).
+- L3 Agent defaults: clinic vertical, pnpm workspace, Jest, fake adapters first.
+- L4 (2026-11-29) T1–T3 done. Scaffold test runner is Vitest (Nest 12 default), not Jest. Decision: assistant returns a decision object, use case applies it; handoff notice is stored as a bot message before ownership moves to a human. Next: T4 Claude adapter (load claude-api skill first).

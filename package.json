@@ -1,0 +1,10 @@
+{
+  "name": "whatsapp-ai-assistant",
+  "private": true,
+  "scripts": {
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm -r test:e2e",
+    "build": "pnpm -r build",
+    "dev:api": "pnpm --filter api start:dev"
+  }
+}
