@@ -6,7 +6,7 @@ import { CONVERSATION_REPOSITORY, type ConversationRepository } from './applicat
 import { MESSAGING, type MessagingPort } from './application/ports/messaging.port.js';
 import { ConsoleMessaging } from './infrastructure/console-messaging.js';
 import { InMemoryConversationRepository } from './infrastructure/in-memory-conversation.repository.js';
-import { RuleBasedAssistant } from './infrastructure/rule-based-assistant.js';
+import { createAssistant } from './infrastructure/assistant.factory.js';
 import { AppointmentsModule } from '../appointments/appointments.module.js';
 import { BookAppointment } from '../appointments/application/book-appointment.js';
 import { CLINIC_PROFILE, ClinicModule } from '../clinic/clinic.module.js';
@@ -47,7 +47,7 @@ export class ConversationsController {
   controllers: [SimulatorController, ConversationsController],
   providers: [
     { provide: CONVERSATION_REPOSITORY, useClass: InMemoryConversationRepository },
-    { provide: ASSISTANT, useClass: RuleBasedAssistant },
+    { provide: ASSISTANT, useFactory: () => createAssistant(process.env) },
     { provide: MESSAGING, useClass: ConsoleMessaging },
     {
       provide: HandleInboundMessage,

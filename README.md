@@ -2,7 +2,7 @@
 
 An AI assistant that answers patients on WhatsApp for a (fictional) dental clinic: it answers FAQs, books appointments and hands the conversation to a human when it is unsure or when the patient asks for one.
 
-> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, HTTP simulator. Next: Claude adapter, WhatsApp Cloud API adapter, Postgres, Next.js admin panel.
+> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, Claude assistant, HTTP simulator. Next: WhatsApp Cloud API adapter, Postgres, Next.js admin panel.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ apps/api/src/
 ├── conversations/
 │   ├── domain/          Conversation aggregate (bot/human ownership invariant)
 │   ├── application/     HandleInboundMessage use case + ports (assistant, messaging, repository)
-│   └── infrastructure/  Rule-based assistant, console messaging, in-memory repository, HTTP controllers
+│   └── infrastructure/  Claude and rule-based assistants, console messaging, in-memory repository, HTTP controllers
 ├── appointments/
 │   ├── domain/          SchedulePolicy (business hours, slot alignment, no past slots)
 │   ├── application/     BookAppointment use case + repository port (atomic save-if-free)
@@ -44,6 +44,23 @@ curl -X POST localhost:3000/simulator/messages \
 curl localhost:3000/conversations
 curl localhost:3000/appointments
 ```
+
+## Use Claude as the assistant
+
+By default the app runs offline with a rule-based assistant. To use Claude:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ASSISTANT_PROVIDER` | `rules` | `rules` (offline) or `claude` |
+| `ANTHROPIC_API_KEY` | none | Claude API key (or an `ant auth login` profile) |
+| `CLAUDE_MODEL` | `claude-opus-5-5` | Model id |
+| `CLAUDE_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh` or `max` |
+
+```bash
+ASSISTANT_PROVIDER=claude ANTHROPIC_API_KEY=sk-ant-... pnpm dev:api
+```
+
+Claude answers in text for FAQs and calls one of two strict tools, `book_appointment` or `handoff_to_human`; the use case validates and applies that decision. A refusal or an invalid tool input hands the conversation to a person. Requests enable server-side refusal fallbacks (`fallbacks: "default"`) and cache the clinic system prompt.
 
 ## License
 

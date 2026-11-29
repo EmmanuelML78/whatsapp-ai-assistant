@@ -15,7 +15,7 @@ Objective: AI WhatsApp assistant for a medical/dental clinic (FAQ, appointment b
 - T1 S2,S5 — Scaffold pnpm monorepo + NestJS 12 api app (Observe telemetry removed). Route: inline. Status: done (commit: see L4).
 - T2 S3,S5,S7,S8 — Domain + application core (conversation, appointment book, HandleInboundMessage) with unit tests. Route: inline. Status: done — RED observed (modules missing), GREEN 22 tests.
 - T3 S6 — Fake assistant + console messaging + in-memory repos; simulator HTTP endpoint with e2e test. Route: inline. Status: done — RED observed, GREEN 28 unit + 3 e2e; manual curl: greeting, handoff, silence after handoff, 400, 404.
-- T4 S2,S3 — Claude assistant adapter (tool use: book_appointment, handoff_to_human). Route: inline. Status: pending.
+- T4 S2,S3,S6 — Claude assistant adapter (tool use: book_appointment, handoff_to_human) + ASSISTANT_PROVIDER selection. Route: inline. Status: done — RED observed (module missing), GREEN 39 unit + 3 e2e; manual: default mode replies offline. Live Claude call not verified (no credentials on this machine).
 - T5 S2 — WhatsApp Cloud adapter: webhook verify, X-Hub-Signature-256 check, send API. Route: inline. Risk: item 2 (signature guard). Status: pending.
 - T6 S2 — Postgres persistence (repository adapters) + docker-compose. Route: inline. Status: pending.
 - T7 S4 — Next.js admin panel: conversations, handoff takeover, metrics. Route: inline. Status: pending.
@@ -26,3 +26,4 @@ Objective: AI WhatsApp assistant for a medical/dental clinic (FAQ, appointment b
 - L2 Location: `E:\Github\drop\whatsapp-ai-assistant` (access to `E:\Github` was denied; user can move it).
 - L3 Agent defaults: clinic vertical, pnpm workspace, Jest, fake adapters first.
 - L4 (2026-11-29) T1–T3 done. Scaffold test runner is Vitest (Nest 12 default), not Jest. Decision: assistant returns a decision object, use case applies it; handoff notice is stored as a bot message before ownership moves to a human. Next: T4 Claude adapter (load claude-api skill first).
+- L5 (2026-11-29) T4 done. Decisions: one Messages call per inbound message (no agent loop) since the use case applies the decision; claude-opus-5-5, effort low (chat), strict tools with tool_choice auto (forced tool_choice is a 400 on Opus 5.5), server-side fallbacks "default", cached system prompt, current time as a trailing system message. Refusal/invalid tool input -> handoff assistant_unsure; max_tokens -> error -> assistant_error. Finding: sample FAQ says hours have a 12-2 pm break, but the schedule books 08:00-18:00 (pre-existing mismatch). Next: T5 WhatsApp Cloud adapter.

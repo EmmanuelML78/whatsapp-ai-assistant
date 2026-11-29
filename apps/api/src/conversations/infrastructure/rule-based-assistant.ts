@@ -1,4 +1,5 @@
 import type { AssistantDecision, AssistantInput, AssistantPort } from '../application/ports/assistant.port.js';
+import { parseClinicLocalDateTime } from '../../clinic/local-time.js';
 
 const HUMAN_REQUEST = /\b(humano|persona|asesor|agente|recepci[oó]n)\b/i;
 const BOOKING_INTENT = /\b(cita|agendar|reservar|turno)\b/i;
@@ -7,12 +8,6 @@ const DATE_TIME = /(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})/;
 const NAME = /(?:mi nombre es|me llamo|a nombre de)\s+([\p{L} ]+?)\s*(?:[.,;]|$)/iu;
 
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-
-function offsetSuffix(utcOffsetMinutes: number): string {
-  const sign = utcOffsetMinutes < 0 ? '-' : '+';
-  const abs = Math.abs(utcOffsetMinutes);
-  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
-}
 
 /**
  * Deterministic assistant for local demos and tests without an LLM key.
@@ -35,7 +30,8 @@ export class RuleBasedAssistant implements AssistantPort {
         };
       }
       const [, date, hours, minutes] = dateTime;
-      const start = new Date(`${date}T${hours.padStart(2, '0')}:${minutes}:00${offsetSuffix(clinic.schedule.utcOffsetMinutes)}`);
+      const start = parseClinicLocalDateTime(`${date} ${hours}:${minutes}`, clinic.schedule.utcOffsetMinutes);
+      if (!start) return { kind: 'handoff', reason: 'assistant_unsure' };
       return { kind: 'book_appointment', customerName: name, start };
     }
 
