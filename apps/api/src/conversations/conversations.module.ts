@@ -4,7 +4,9 @@ import { HandleInboundMessage } from './application/handle-inbound-message.js';
 import { ASSISTANT, type AssistantPort } from './application/ports/assistant.port.js';
 import { CONVERSATION_REPOSITORY, type ConversationRepository } from './application/ports/conversation-repository.port.js';
 import { MESSAGING, type MessagingPort } from './application/ports/messaging.port.js';
-import { ConsoleMessaging } from './infrastructure/console-messaging.js';
+import { createMessaging } from './infrastructure/messaging.factory.js';
+import { WHATSAPP_CONFIG, loadWhatsAppConfig, type WhatsAppConfig } from './infrastructure/whatsapp/whatsapp-config.js';
+import { MetaSignatureGuard, WhatsAppWebhookController } from './infrastructure/whatsapp/whatsapp-webhook.controller.js';
 import { InMemoryConversationRepository } from './infrastructure/in-memory-conversation.repository.js';
 import { createAssistant } from './infrastructure/assistant.factory.js';
 import { AppointmentsModule } from '../appointments/appointments.module.js';
@@ -44,11 +46,17 @@ export class ConversationsController {
 
 @Module({
   imports: [AppointmentsModule, ClinicModule, RuntimeModule],
-  controllers: [SimulatorController, ConversationsController],
+  controllers: [SimulatorController, ConversationsController, WhatsAppWebhookController],
   providers: [
     { provide: CONVERSATION_REPOSITORY, useClass: InMemoryConversationRepository },
     { provide: ASSISTANT, useFactory: () => createAssistant(process.env) },
-    { provide: MESSAGING, useClass: ConsoleMessaging },
+    { provide: WHATSAPP_CONFIG, useFactory: () => loadWhatsAppConfig(process.env) },
+    {
+      provide: MESSAGING,
+      inject: [WHATSAPP_CONFIG],
+      useFactory: (whatsapp: WhatsAppConfig) => createMessaging(process.env, whatsapp),
+    },
+    MetaSignatureGuard,
     {
       provide: HandleInboundMessage,
       inject: [CONVERSATION_REPOSITORY, ASSISTANT, MESSAGING, BookAppointment, CLINIC_PROFILE, RUNTIME],

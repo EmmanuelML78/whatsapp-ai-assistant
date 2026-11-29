@@ -2,7 +2,7 @@
 
 An AI assistant that answers patients on WhatsApp for a (fictional) dental clinic: it answers FAQs, books appointments and hands the conversation to a human when it is unsure or when the patient asks for one.
 
-> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, Claude assistant, HTTP simulator. Next: WhatsApp Cloud API adapter, Postgres, Next.js admin panel.
+> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, Claude assistant, WhatsApp Cloud API webhook and sender, HTTP simulator. Next: Postgres, Next.js admin panel.
 
 ## Architecture
 
@@ -13,7 +13,7 @@ apps/api/src/
 ├── conversations/
 │   ├── domain/          Conversation aggregate (bot/human ownership invariant)
 │   ├── application/     HandleInboundMessage use case + ports (assistant, messaging, repository)
-│   └── infrastructure/  Claude and rule-based assistants, console messaging, in-memory repository, HTTP controllers
+│   └── infrastructure/  Claude and rule-based assistants, WhatsApp webhook + sender, console messaging, in-memory repository, HTTP controllers
 ├── appointments/
 │   ├── domain/          SchedulePolicy (business hours, slot alignment, no past slots)
 │   ├── application/     BookAppointment use case + repository port (atomic save-if-free)
@@ -61,6 +61,22 @@ ASSISTANT_PROVIDER=claude ANTHROPIC_API_KEY=sk-ant-... pnpm dev:api
 ```
 
 Claude answers in text for FAQs and calls one of two strict tools, `book_appointment` or `handoff_to_human`; the use case validates and applies that decision. A refusal or an invalid tool input hands the conversation to a person. Requests enable server-side refusal fallbacks (`fallbacks: "default"`) and cache the clinic system prompt.
+
+## Connect WhatsApp (Cloud API)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MESSAGING_PROVIDER` | `console` | `console` logs replies, `whatsapp` sends them |
+| `WHATSAPP_VERIFY_TOKEN` | none | Any string you also type in the Meta app webhook settings |
+| `WHATSAPP_APP_SECRET` | none | Meta app secret; webhook deliveries without a matching `X-Hub-Signature-256` get 403 |
+| `WHATSAPP_ACCESS_TOKEN` | none | Cloud API access token (required with `MESSAGING_PROVIDER=whatsapp`) |
+| `WHATSAPP_PHONE_NUMBER_ID` | none | Business phone number id (required with `MESSAGING_PROVIDER=whatsapp`) |
+| `WHATSAPP_GRAPH_VERSION` | `v27.0` | Graph API version |
+
+Point the Meta webhook at `https://<your-host>/webhooks/whatsapp` (for local tests, expose port 3000 with a tunnel) and subscribe to the `messages` field.
+
+- `GET /webhooks/whatsapp` answers Meta's verification challenge when `hub.verify_token` matches.
+- `POST /webhooks/whatsapp` checks the HMAC-SHA256 signature of the raw body before anything else, ignores statuses and non-text messages, and processes each message id once (Meta redelivers). It always answers 200 after a valid signature, so a failing message is logged instead of retried for days.
 
 ## License
 
