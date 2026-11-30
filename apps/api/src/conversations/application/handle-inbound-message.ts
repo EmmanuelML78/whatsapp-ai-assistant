@@ -5,6 +5,7 @@ import type { MessagingPort } from './ports/messaging.port.js';
 import type { BookAppointment } from '../../appointments/application/book-appointment.js';
 import type { ClinicProfile } from '../../clinic/clinic-profile.js';
 import type { Runtime } from '../../shared/application/runtime.port.js';
+import type { KeyedLock } from '../../shared/application/keyed-lock.port.js';
 
 export interface InboundMessage {
   from: string;
@@ -30,9 +31,15 @@ export class HandleInboundMessage {
     private readonly bookAppointment: BookAppointment,
     private readonly clinic: ClinicProfile,
     private readonly runtime: Runtime,
+    private readonly customerLock: KeyedLock,
   ) {}
 
-  async execute(input: InboundMessage): Promise<HandleInboundMessageResult> {
+  /** Messages from one customer are handled one at a time, so none is lost to a concurrent save. */
+  execute(input: InboundMessage): Promise<HandleInboundMessageResult> {
+    return this.customerLock.runExclusive(input.from, () => this.handle(input));
+  }
+
+  private async handle(input: InboundMessage): Promise<HandleInboundMessageResult> {
     const now = this.runtime.now();
     const conversation =
       (await this.conversations.findByPhone(input.from)) ?? Conversation.start(this.runtime.nextId(), input.from, now);

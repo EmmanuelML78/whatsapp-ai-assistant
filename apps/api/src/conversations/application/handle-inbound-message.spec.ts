@@ -6,6 +6,7 @@ import { BookAppointment } from '../../appointments/application/book-appointment
 import { InMemoryAppointmentRepository } from '../../appointments/infrastructure/in-memory-appointment.repository.js';
 import { SchedulePolicy } from '../../appointments/domain/schedule-policy.js';
 import { sampleClinic } from '../../clinic/sample-clinic.js';
+import { InProcessKeyedLock } from '../../shared/infrastructure/in-process-keyed-lock.js';
 
 const now = new Date('2026-11-30T13:00:00Z');
 const local = (isoLocal: string) => new Date(`${isoLocal}:00-05:00`);
@@ -35,11 +36,39 @@ function setup(decision: AssistantDecision | Error) {
   let seq = 0;
   const deps = { now: () => now, nextId: () => `id-${++seq}` };
   const book = new BookAppointment(appointments, new SchedulePolicy(sampleClinic.schedule), deps);
-  const handle = new HandleInboundMessage(conversations, assistant, messaging, book, sampleClinic, deps);
+  const handle = new HandleInboundMessage(conversations, assistant, messaging, book, sampleClinic, deps, new InProcessKeyedLock());
   return { handle, conversations, appointments, assistant, messaging };
 }
 
 describe('HandleInboundMessage', () => {
+  it('handles concurrent messages from the same customer one after the other, losing none', async () => {
+    const { handle, conversations } = setup({ kind: 'reply', text: 'ok' });
+
+    const results = await Promise.all([
+      handle.execute({ from: '573001112233', text: 'Hola' }),
+      handle.execute({ from: '573001112233', text: 'Quiero una cita' }),
+      handle.execute({ from: '573001112233', text: '¿Cuánto cuesta?' }),
+    ]);
+
+    expect(new Set(results.map((r) => r.conversationId)).size).toBe(1);
+    const stored = await conversations.findByPhone('573001112233');
+    expect(stored?.messages.filter((m) => m.author === 'customer').map((m) => m.text)).toEqual([
+      'Hola',
+      'Quiero una cita',
+      '¿Cuánto cuesta?',
+    ]);
+    expect(stored?.messages).toHaveLength(6);
+  });
+
+  it('does not make different customers wait for each other', async () => {
+    const { handle } = setup({ kind: 'reply', text: 'ok' });
+    const results = await Promise.all([
+      handle.execute({ from: '573000000001', text: 'Hola' }),
+      handle.execute({ from: '573000000002', text: 'Hola' }),
+    ]);
+    expect(new Set(results.map((r) => r.conversationId)).size).toBe(2);
+  });
+
   it('answers with the assistant reply, sends it and stores both messages', async () => {
     const { handle, conversations, messaging } = setup({ kind: 'reply', text: 'Abrimos a las 8:00.' });
 

@@ -19,6 +19,7 @@ import { CLINIC_PROFILE, ClinicModule } from '../clinic/clinic.module.js';
 import type { ClinicProfile } from '../clinic/clinic-profile.js';
 import { RuntimeModule } from '../shared/runtime.module.js';
 import { RUNTIME, type Runtime } from '../shared/application/runtime.port.js';
+import { InProcessKeyedLock } from '../shared/infrastructure/in-process-keyed-lock.js';
 
 const simulatedMessageSchema = z.strictObject({
   from: z.string().trim().min(5).max(20),
@@ -81,7 +82,7 @@ export class ConversationsController {
         book: BookAppointment,
         clinic: ClinicProfile,
         runtime: Runtime,
-      ) => new HandleInboundMessage(conversations, assistant, messaging, book, clinic, runtime),
+      ) => new HandleInboundMessage(conversations, assistant, messaging, book, clinic, runtime, new InProcessKeyedLock()),
     },
   ],
 })
