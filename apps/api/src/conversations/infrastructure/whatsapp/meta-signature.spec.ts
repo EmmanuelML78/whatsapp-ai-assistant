@@ -26,6 +26,19 @@ describe('isValidMetaSignature', () => {
     expect(isValidMetaSignature(undefined, sign(body), secret)).toBe(false);
   });
 
+  it('rejects a valid digest with trailing junk, an extra digit, a missing digit or non-hex characters', () => {
+    const valid = sign(body);
+    expect(isValidMetaSignature(body, `${valid}zz`, secret)).toBe(false);
+    expect(isValidMetaSignature(body, `${valid}a`, secret)).toBe(false);
+    expect(isValidMetaSignature(body, valid.slice(0, -1), secret)).toBe(false);
+    expect(isValidMetaSignature(body, `sha256=zz${valid.slice('sha256='.length + 2)}`, secret)).toBe(false);
+  });
+
+  it('accepts the uppercase form of a valid digest', () => {
+    const hex = sign(body).slice('sha256='.length).toUpperCase();
+    expect(isValidMetaSignature(body, `sha256=${hex}`, secret)).toBe(true);
+  });
+
   it('rejects everything when no app secret is configured', () => {
     expect(isValidMetaSignature(body, sign(body, ''), undefined)).toBe(false);
     expect(isValidMetaSignature(body, sign(body, ''), '')).toBe(false);

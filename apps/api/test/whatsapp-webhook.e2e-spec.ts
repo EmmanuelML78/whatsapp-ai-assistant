@@ -76,6 +76,24 @@ describe('WhatsApp webhook (e2e)', () => {
       .expect(403);
   });
 
+  it('rejects a duplicated challenge and answers rejections as JSON', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=a&hub.challenge=b')
+      .expect(403);
+    expect(res.headers['content-type']).toMatch(/application\/json/);
+  });
+
+  it('rejects a correctly signed body that is not JSON', async () => {
+    const raw = inbound('wamid.4', 'Hola');
+    await request(app.getHttpServer())
+      .post('/webhooks/whatsapp')
+      .set('content-type', 'text/plain')
+      .set('x-hub-signature-256', sign(raw))
+      .send(raw)
+      .expect(403);
+    expect(sent).toEqual([]);
+  });
+
   it('answers a signed inbound message through WhatsApp', async () => {
     const raw = inbound('wamid.1', '¿Dónde están ubicados?');
     await post(raw, sign(raw)).expect(200);

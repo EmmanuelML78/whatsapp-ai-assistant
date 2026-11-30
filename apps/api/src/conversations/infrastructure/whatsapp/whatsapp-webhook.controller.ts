@@ -4,7 +4,6 @@ import {
   type ExecutionContext,
   ForbiddenException,
   Get,
-  Header,
   HttpCode,
   Inject,
   Injectable,
@@ -12,10 +11,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { HandleInboundMessage } from '../../application/handle-inbound-message.js';
 import { isValidMetaSignature } from './meta-signature.js';
 import { WHATSAPP_CONFIG, type WhatsAppConfig } from './whatsapp-config.js';
@@ -62,15 +62,21 @@ export class WhatsAppWebhookController {
 
   /** Meta's subscription check: echo hub.challenge when hub.verify_token matches ours. */
   @Get()
-  @Header('content-type', 'text/plain')
   verify(
-    @Query('hub.mode') mode: string | undefined,
-    @Query('hub.verify_token') token: string | undefined,
-    @Query('hub.challenge') challenge: string | undefined,
+    @Query('hub.mode') mode: unknown,
+    @Query('hub.verify_token') token: unknown,
+    @Query('hub.challenge') challenge: unknown,
+    @Res({ passthrough: true }) res: Response,
   ): string {
-    if (mode !== 'subscribe' || !this.config.verifyToken || token !== this.config.verifyToken || !challenge) {
-      throw new ForbiddenException('Webhook verification failed');
-    }
+    // Repeated query keys arrive as arrays; accept only single string values.
+    const valid =
+      mode === 'subscribe' &&
+      !!this.config.verifyToken &&
+      token === this.config.verifyToken &&
+      typeof challenge === 'string' &&
+      challenge.length > 0;
+    if (!valid) throw new ForbiddenException('Webhook verification failed');
+    res.type('text/plain');
     return challenge;
   }
 
