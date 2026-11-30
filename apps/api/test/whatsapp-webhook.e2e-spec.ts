@@ -4,6 +4,7 @@ import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/com
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { RUNTIME, type Runtime } from '../src/shared/application/runtime.port.js';
+import { ADMIN_TOKEN } from '../src/shared/infrastructure/admin-token.guard.js';
 import { MESSAGING, type OutboundMessage } from '../src/conversations/application/ports/messaging.port.js';
 import { WHATSAPP_CONFIG, type WhatsAppConfig } from '../src/conversations/infrastructure/whatsapp/whatsapp-config.js';
 import { sampleClinic } from '../src/clinic/sample-clinic.js';
@@ -45,6 +46,8 @@ describe('WhatsApp webhook (e2e)', () => {
     seq = 0;
     sent = [];
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ADMIN_TOKEN)
+      .useValue('test-admin-token')
       .overrideProvider(RUNTIME)
       .useValue(runtime)
       .overrideProvider(WHATSAPP_CONFIG)
@@ -106,7 +109,7 @@ describe('WhatsApp webhook (e2e)', () => {
     await post(raw).expect(403);
     await post(raw, sign('{}')).expect(403);
 
-    const list = await request(app.getHttpServer()).get('/conversations').expect(200);
+    const list = await request(app.getHttpServer()).get('/conversations').set('authorization', 'Bearer test-admin-token').expect(200);
     expect(list.body).toEqual([]);
     expect(sent).toEqual([]);
   });

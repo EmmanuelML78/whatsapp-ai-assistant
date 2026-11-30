@@ -7,7 +7,7 @@ export const ASSISTANT = Symbol('ASSISTANT');
 export type AssistantDecision =
   | { kind: 'reply'; text: string }
   | { kind: 'book_appointment'; customerName: string; start: Date }
-  | { kind: 'handoff'; reason: Exclude<HandoffReason, 'assistant_error'> };
+  | { kind: 'handoff'; reason: Extract<HandoffReason, 'customer_requested_human' | 'assistant_unsure'> };
 
 export interface AssistantInput {
   clinic: ClinicProfile;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Module, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Module, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { HandleInboundMessage } from './application/handle-inbound-message.js';
 import { ASSISTANT, type AssistantPort } from './application/ports/assistant.port.js';
@@ -20,6 +20,10 @@ import type { ClinicProfile } from '../clinic/clinic-profile.js';
 import { RuntimeModule } from '../shared/runtime.module.js';
 import { RUNTIME, type Runtime } from '../shared/application/runtime.port.js';
 import { InProcessKeyedLock } from '../shared/infrastructure/in-process-keyed-lock.js';
+import { KEYED_LOCK, type KeyedLock } from '../shared/application/keyed-lock.port.js';
+import { AdminAuthModule } from '../shared/infrastructure/admin-token.guard.js';
+import { ReplyAsAgent, ReturnToBot } from './application/agent-actions.js';
+import { ConversationsController } from './infrastructure/http/conversations.controller.js';
 
 const simulatedMessageSchema = z.strictObject({
   from: z.string().trim().min(5).max(20),
@@ -39,18 +43,8 @@ export class SimulatorController {
   }
 }
 
-@Controller('conversations')
-export class ConversationsController {
-  constructor(@Inject(CONVERSATION_REPOSITORY) private readonly conversations: ConversationRepository) {}
-
-  @Get()
-  async list() {
-    return (await this.conversations.findAll()).map((c) => c.toSnapshot());
-  }
-}
-
 @Module({
-  imports: [AppointmentsModule, ClinicModule, RuntimeModule, DatabaseModule],
+  imports: [AppointmentsModule, ClinicModule, RuntimeModule, DatabaseModule, AdminAuthModule],
   controllers: [SimulatorController, ConversationsController, WhatsAppWebhookController],
   providers: [
     {
@@ -72,9 +66,21 @@ export class ConversationsController {
       useFactory: (whatsapp: WhatsAppConfig) => createMessaging(process.env, whatsapp),
     },
     MetaSignatureGuard,
+    // One lock instance: inbound messages and staff actions on the same customer never interleave.
+    { provide: KEYED_LOCK, useClass: InProcessKeyedLock },
+    {
+      provide: ReplyAsAgent,
+      inject: [CONVERSATION_REPOSITORY, MESSAGING, RUNTIME, KEYED_LOCK],
+      useFactory: (c: ConversationRepository, m: MessagingPort, r: Runtime, l: KeyedLock) => new ReplyAsAgent(c, m, r, l),
+    },
+    {
+      provide: ReturnToBot,
+      inject: [CONVERSATION_REPOSITORY, RUNTIME, KEYED_LOCK],
+      useFactory: (c: ConversationRepository, r: Runtime, l: KeyedLock) => new ReturnToBot(c, r, l),
+    },
     {
       provide: HandleInboundMessage,
-      inject: [CONVERSATION_REPOSITORY, ASSISTANT, MESSAGING, BookAppointment, CLINIC_PROFILE, RUNTIME],
+      inject: [CONVERSATION_REPOSITORY, ASSISTANT, MESSAGING, BookAppointment, CLINIC_PROFILE, RUNTIME, KEYED_LOCK],
       useFactory: (
         conversations: ConversationRepository,
         assistant: AssistantPort,
@@ -82,8 +88,10 @@ export class ConversationsController {
         book: BookAppointment,
         clinic: ClinicProfile,
         runtime: Runtime,
-      ) => new HandleInboundMessage(conversations, assistant, messaging, book, clinic, runtime, new InProcessKeyedLock()),
+        lock: KeyedLock,
+      ) => new HandleInboundMessage(conversations, assistant, messaging, book, clinic, runtime, lock),
     },
   ],
+  exports: [CONVERSATION_REPOSITORY],
 })
 export class ConversationsModule {}

@@ -19,6 +19,11 @@ const toSnapshot = (row: Row): ConversationSnapshot => ({
 export class PostgresConversationRepository implements ConversationRepository {
   constructor(private readonly db: Database) {}
 
+  async findById(id: string): Promise<Conversation | undefined> {
+    const [row] = await this.db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
+    return row ? Conversation.restore(toSnapshot(row)) : undefined;
+  }
+
   async findByPhone(customerPhone: string): Promise<Conversation | undefined> {
     const [row] = await this.db.select().from(conversations).where(eq(conversations.customerPhone, customerPhone)).limit(1);
     return row ? Conversation.restore(toSnapshot(row)) : undefined;

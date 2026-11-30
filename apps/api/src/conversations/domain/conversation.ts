@@ -1,6 +1,6 @@
 export type Author = 'customer' | 'bot' | 'agent';
 export type ConversationStatus = 'bot' | 'human';
-export type HandoffReason = 'customer_requested_human' | 'assistant_unsure' | 'assistant_error';
+export type HandoffReason = 'customer_requested_human' | 'assistant_unsure' | 'assistant_error' | 'agent_took_over';
 
 export interface Message {
   author: Author;

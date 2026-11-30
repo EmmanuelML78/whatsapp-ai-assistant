@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Module } from '@nestjs/common';
+import { Controller, Get, Inject, Module, UseGuards } from '@nestjs/common';
+import { AdminAuthModule, AdminTokenGuard } from '../shared/infrastructure/admin-token.guard.js';
 import { BookAppointment } from './application/book-appointment.js';
 import { APPOINTMENT_REPOSITORY, type AppointmentRepository } from './application/ports/appointment-repository.port.js';
 import { SchedulePolicy } from './domain/schedule-policy.js';
@@ -11,6 +12,7 @@ import { RuntimeModule } from '../shared/runtime.module.js';
 import { RUNTIME, type Runtime } from '../shared/application/runtime.port.js';
 
 @Controller('appointments')
+@UseGuards(AdminTokenGuard)
 export class AppointmentsController {
   constructor(@Inject(APPOINTMENT_REPOSITORY) private readonly appointments: AppointmentRepository) {}
 
@@ -21,7 +23,7 @@ export class AppointmentsController {
 }
 
 @Module({
-  imports: [ClinicModule, RuntimeModule, DatabaseModule],
+  imports: [ClinicModule, RuntimeModule, DatabaseModule, AdminAuthModule],
   controllers: [AppointmentsController],
   providers: [
     {
@@ -37,6 +39,6 @@ export class AppointmentsController {
         new BookAppointment(repo, new SchedulePolicy(clinic.schedule), runtime),
     },
   ],
-  exports: [BookAppointment],
+  exports: [BookAppointment, APPOINTMENT_REPOSITORY],
 })
 export class AppointmentsModule {}

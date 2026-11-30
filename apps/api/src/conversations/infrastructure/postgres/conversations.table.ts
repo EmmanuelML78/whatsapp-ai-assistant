@@ -14,7 +14,7 @@ export const conversations = pgTable(
     id: text().primaryKey(),
     customerPhone: text('customer_phone').notNull().unique('conversations_customer_phone_unique'),
     status: text({ enum: ['bot', 'human'] }).notNull(),
-    handoffReason: text('handoff_reason', { enum: ['customer_requested_human', 'assistant_unsure', 'assistant_error'] }),
+    handoffReason: text('handoff_reason', { enum: ['customer_requested_human', 'assistant_unsure', 'assistant_error', 'agent_took_over'] }),
     messages: jsonb().$type<StoredMessage[]>().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }).notNull(),
     lastActivityAt: timestamp('last_activity_at', { withTimezone: true, mode: 'date' }).notNull(),

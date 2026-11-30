@@ -5,6 +5,11 @@ import type { ConversationRepository } from '../application/ports/conversation-r
 export class InMemoryConversationRepository implements ConversationRepository {
   private readonly byPhone = new Map<string, ConversationSnapshot>();
 
+  async findById(id: string): Promise<Conversation | undefined> {
+    const snapshot = [...this.byPhone.values()].find((s) => s.id === id);
+    return snapshot ? Conversation.restore(snapshot) : undefined;
+  }
+
   async findByPhone(customerPhone: string): Promise<Conversation | undefined> {
     const snapshot = this.byPhone.get(customerPhone);
     return snapshot ? Conversation.restore(snapshot) : undefined;

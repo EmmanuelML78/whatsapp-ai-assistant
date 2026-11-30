@@ -3,6 +3,7 @@ import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/com
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { RUNTIME, type Runtime } from '../src/shared/application/runtime.port.js';
+import { ADMIN_TOKEN } from '../src/shared/infrastructure/admin-token.guard.js';
 import { sampleClinic } from '../src/clinic/sample-clinic.js';
 
 describe('Simulator (e2e)', () => {
@@ -13,6 +14,8 @@ describe('Simulator (e2e)', () => {
   beforeEach(async () => {
     seq = 0;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ADMIN_TOKEN)
+      .useValue('test-admin-token')
       .overrideProvider(RUNTIME)
       .useValue(fixedRuntime)
       .compile();
@@ -33,7 +36,7 @@ describe('Simulator (e2e)', () => {
 
     expect(reply.body).toEqual({ conversationId: 'id-1', status: 'bot', reply: sampleClinic.faq[1].answer });
 
-    const list = await request(app.getHttpServer()).get('/conversations').expect(200);
+    const list = await request(app.getHttpServer()).get('/conversations').set('authorization', 'Bearer test-admin-token').expect(200);
     expect(list.body).toEqual([
       expect.objectContaining({
         id: 'id-1',
@@ -53,7 +56,7 @@ describe('Simulator (e2e)', () => {
       .send({ from: '573001112233', text: 'cita 2026-12-01 09:30, mi nombre es Ana Gómez' })
       .expect(200);
 
-    const appointments = await request(app.getHttpServer()).get('/appointments').expect(200);
+    const appointments = await request(app.getHttpServer()).get('/appointments').set('authorization', 'Bearer test-admin-token').expect(200);
     expect(appointments.body).toEqual([
       expect.objectContaining({ customerName: 'Ana Gómez', start: '2026-12-01T14:30:00.000Z' }),
     ]);

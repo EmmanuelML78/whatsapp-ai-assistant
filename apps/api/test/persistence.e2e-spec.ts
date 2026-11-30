@@ -8,6 +8,7 @@ import { DatabaseConnection } from '../src/database/database.module.js';
 import type { Database } from '../src/database/database.js';
 import { createTestDatabase } from '../src/database/testing.js';
 import { RUNTIME, type Runtime } from '../src/shared/application/runtime.port.js';
+import { ADMIN_TOKEN } from '../src/shared/infrastructure/admin-token.guard.js';
 
 describe('Postgres persistence (e2e)', () => {
   let seq = 0;
@@ -15,6 +16,8 @@ describe('Postgres persistence (e2e)', () => {
 
   async function startApp(db: Database, whatsapp?: WhatsAppConfig): Promise<INestApplication> {
     let builder = Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ADMIN_TOKEN)
+      .useValue('test-admin-token')
       .overrideProvider(RUNTIME)
       .useValue(runtime)
       .overrideProvider(DatabaseConnection)
@@ -38,10 +41,10 @@ describe('Postgres persistence (e2e)', () => {
     await first.close();
 
     const second = await startApp(db);
-    const appointments = await request(second.getHttpServer()).get('/appointments').expect(200);
+    const appointments = await request(second.getHttpServer()).get('/appointments').set('authorization', 'Bearer test-admin-token').expect(200);
     expect(appointments.body).toEqual([expect.objectContaining({ customerName: 'Ana Gómez', start: '2026-12-01T14:30:00.000Z' })]);
 
-    const conversations = await request(second.getHttpServer()).get('/conversations').expect(200);
+    const conversations = await request(second.getHttpServer()).get('/conversations').set('authorization', 'Bearer test-admin-token').expect(200);
     expect(conversations.body).toEqual([expect.objectContaining({ customerPhone: '573001112233', status: 'bot' })]);
     expect(conversations.body[0].messages).toHaveLength(2);
 
@@ -69,7 +72,7 @@ describe('Postgres persistence (e2e)', () => {
         .set('x-hub-signature-256', signature)
         .send(raw)
         .expect(200);
-      const list = await request(app.getHttpServer()).get('/conversations').expect(200);
+      const list = await request(app.getHttpServer()).get('/conversations').set('authorization', 'Bearer test-admin-token').expect(200);
       await app.close();
       return list.body;
     };

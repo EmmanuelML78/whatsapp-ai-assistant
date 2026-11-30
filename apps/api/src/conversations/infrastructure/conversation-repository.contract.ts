@@ -31,6 +31,15 @@ export function conversationRepositoryContract(name: string, create: () => Promi
       expect(found?.toSnapshot()).toEqual(conversation.toSnapshot());
     });
 
+    it('finds a conversation by id', async () => {
+      const conversation = Conversation.start('conv-x', '573001110000', at(0));
+      conversation.receive('Hola', at(1));
+      await repo.save(conversation);
+
+      expect((await repo.findById('conv-x'))?.toSnapshot()).toEqual(conversation.toSnapshot());
+      await expect(repo.findById('missing')).resolves.toBeUndefined();
+    });
+
     it('lists conversations by most recent activity first', async () => {
       const older = Conversation.start('conv-a', '573000000001', at(0));
       older.receive('Hola', at(1));
