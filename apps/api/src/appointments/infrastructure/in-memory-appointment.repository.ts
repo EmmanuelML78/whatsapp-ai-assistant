@@ -8,6 +8,10 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
   async saveIfSlotFree(appointment: Appointment): Promise<boolean> {
     const key = appointment.start.getTime();
     if (this.byStart.has(key)) return false;
+    // Same rule as the primary key in Postgres: an id is never reused, and that is an error, not a taken slot.
+    if ([...this.byStart.values()].some((a) => a.id === appointment.id)) {
+      throw new Error(`Appointment ${appointment.id} already exists`);
+    }
     this.byStart.set(key, { ...appointment });
     return true;
   }

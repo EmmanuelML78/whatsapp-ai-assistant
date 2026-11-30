@@ -24,6 +24,11 @@ export function appointmentRepositoryContract(name: string, create: () => Promis
       await expect(repo.findAll()).resolves.toEqual([appointment('a1', '2026-12-01T14:30:00Z')]);
     });
 
+    it('does not report a reused id as a taken slot', async () => {
+      await repo.saveIfSlotFree(appointment('dup', '2026-12-01T17:00:00Z'));
+      await expect(repo.saveIfSlotFree(appointment('dup', '2026-12-01T17:30:00Z'))).rejects.toThrow();
+    });
+
     it('lets only one of several concurrent bookings take a slot', async () => {
       const results = await Promise.all(
         ['c1', 'c2', 'c3', 'c4', 'c5'].map((id) => repo.saveIfSlotFree(appointment(id, '2026-12-01T15:00:00Z'))),
