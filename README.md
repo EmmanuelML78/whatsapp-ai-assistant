@@ -2,7 +2,7 @@
 
 An AI assistant that answers patients on WhatsApp for a (fictional) dental clinic: it answers FAQs, books appointments and hands the conversation to a human when it is unsure or when the patient asks for one.
 
-> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, Claude assistant, WhatsApp Cloud API webhook and sender, HTTP simulator. Next: Postgres, Next.js admin panel.
+> Work in progress. Done: domain core, booking rules, human handoff, offline assistant, Claude assistant, WhatsApp Cloud API webhook and sender, Postgres persistence, HTTP simulator. Next: Next.js admin panel.
 
 ## Architecture
 
@@ -17,8 +17,9 @@ apps/api/src/
 ├── appointments/
 │   ├── domain/          SchedulePolicy (business hours, slot alignment, no past slots)
 │   ├── application/     BookAppointment use case + repository port (atomic save-if-free)
-│   └── infrastructure/  In-memory repository
+│   └── infrastructure/  In-memory and Postgres repositories (unique slot index)
 ├── clinic/              Clinic profile: FAQ, hours, customer-facing message templates
+├── database/            Drizzle connection, schema index, PGlite test database
 └── shared/              Runtime port (clock, id generator)
 ```
 
@@ -44,6 +45,21 @@ curl -X POST localhost:3000/simulator/messages \
 curl localhost:3000/conversations
 curl localhost:3000/appointments
 ```
+
+## Persist data in PostgreSQL
+
+By default everything lives in memory. To keep data across restarts:
+
+```bash
+docker compose up -d --wait
+PERSISTENCE=postgres DATABASE_URL=postgres://clinic:clinic@localhost:5432/clinic pnpm dev:api
+```
+
+The API applies the SQL migrations in `apps/api/drizzle/` at startup. After a schema change, run `pnpm --filter api db:generate` and commit the generated migration.
+
+- Double booking is prevented by a unique index on the appointment start: the insert either takes the slot or does nothing, with no lookup two requests could both pass.
+- Processed WhatsApp message ids are stored too, so redeliveries are ignored after a restart.
+- Repository tests run the same contract against the in-memory adapters and a real PostgreSQL (PGlite, in-process), so no Docker is needed for `pnpm test`.
 
 ## Use Claude as the assistant
 

@@ -3,6 +3,8 @@ import { BookAppointment } from './application/book-appointment.js';
 import { APPOINTMENT_REPOSITORY, type AppointmentRepository } from './application/ports/appointment-repository.port.js';
 import { SchedulePolicy } from './domain/schedule-policy.js';
 import { InMemoryAppointmentRepository } from './infrastructure/in-memory-appointment.repository.js';
+import { PostgresAppointmentRepository } from './infrastructure/postgres/postgres-appointment.repository.js';
+import { DatabaseConnection, DatabaseModule } from '../database/database.module.js';
 import { CLINIC_PROFILE, ClinicModule } from '../clinic/clinic.module.js';
 import type { ClinicProfile } from '../clinic/clinic-profile.js';
 import { RuntimeModule } from '../shared/runtime.module.js';
@@ -19,10 +21,15 @@ export class AppointmentsController {
 }
 
 @Module({
-  imports: [ClinicModule, RuntimeModule],
+  imports: [ClinicModule, RuntimeModule, DatabaseModule],
   controllers: [AppointmentsController],
   providers: [
-    { provide: APPOINTMENT_REPOSITORY, useClass: InMemoryAppointmentRepository },
+    {
+      provide: APPOINTMENT_REPOSITORY,
+      inject: [DatabaseConnection],
+      useFactory: ({ db }: DatabaseConnection): AppointmentRepository =>
+        db ? new PostgresAppointmentRepository(db) : new InMemoryAppointmentRepository(),
+    },
     {
       provide: BookAppointment,
       inject: [APPOINTMENT_REPOSITORY, CLINIC_PROFILE, RUNTIME],

@@ -8,6 +8,10 @@ import { createMessaging } from './infrastructure/messaging.factory.js';
 import { WHATSAPP_CONFIG, loadWhatsAppConfig, type WhatsAppConfig } from './infrastructure/whatsapp/whatsapp-config.js';
 import { MetaSignatureGuard, WhatsAppWebhookController } from './infrastructure/whatsapp/whatsapp-webhook.controller.js';
 import { InMemoryConversationRepository } from './infrastructure/in-memory-conversation.repository.js';
+import { PostgresConversationRepository } from './infrastructure/postgres/postgres-conversation.repository.js';
+import { PostgresProcessedMessages } from './infrastructure/postgres/postgres-processed-messages.js';
+import { InMemoryProcessedMessages, PROCESSED_MESSAGES } from './infrastructure/whatsapp/processed-messages.js';
+import { DatabaseConnection, DatabaseModule } from '../database/database.module.js';
 import { createAssistant } from './infrastructure/assistant.factory.js';
 import { AppointmentsModule } from '../appointments/appointments.module.js';
 import { BookAppointment } from '../appointments/application/book-appointment.js';
@@ -45,10 +49,20 @@ export class ConversationsController {
 }
 
 @Module({
-  imports: [AppointmentsModule, ClinicModule, RuntimeModule],
+  imports: [AppointmentsModule, ClinicModule, RuntimeModule, DatabaseModule],
   controllers: [SimulatorController, ConversationsController, WhatsAppWebhookController],
   providers: [
-    { provide: CONVERSATION_REPOSITORY, useClass: InMemoryConversationRepository },
+    {
+      provide: CONVERSATION_REPOSITORY,
+      inject: [DatabaseConnection],
+      useFactory: ({ db }: DatabaseConnection): ConversationRepository =>
+        db ? new PostgresConversationRepository(db) : new InMemoryConversationRepository(),
+    },
+    {
+      provide: PROCESSED_MESSAGES,
+      inject: [DatabaseConnection],
+      useFactory: ({ db }: DatabaseConnection) => (db ? new PostgresProcessedMessages(db) : new InMemoryProcessedMessages()),
+    },
     { provide: ASSISTANT, useFactory: () => createAssistant(process.env) },
     { provide: WHATSAPP_CONFIG, useFactory: () => loadWhatsAppConfig(process.env) },
     {

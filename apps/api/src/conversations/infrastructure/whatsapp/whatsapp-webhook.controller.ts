@@ -20,6 +20,7 @@ import { HandleInboundMessage } from '../../application/handle-inbound-message.j
 import { isValidMetaSignature } from './meta-signature.js';
 import { WHATSAPP_CONFIG, type WhatsAppConfig } from './whatsapp-config.js';
 import { extractTextMessages } from './whatsapp-payload.js';
+import { PROCESSED_MESSAGES, type ProcessedMessages } from './processed-messages.js';
 
 /** Rejects webhook deliveries whose X-Hub-Signature-256 does not match the raw body. */
 @Injectable()
@@ -35,29 +36,14 @@ export class MetaSignatureGuard implements CanActivate {
   }
 }
 
-/** Remembers recent WhatsApp message ids, because Meta redelivers webhooks it thinks were not received. */
-export class RecentMessageIds {
-  private readonly ids = new Set<string>();
-
-  constructor(private readonly capacity = 10_000) {}
-
-  /** Returns true the first time an id is seen. */
-  add(id: string): boolean {
-    if (this.ids.has(id)) return false;
-    this.ids.add(id);
-    if (this.ids.size > this.capacity) this.ids.delete(this.ids.values().next().value!);
-    return true;
-  }
-}
-
 @Controller('webhooks/whatsapp')
 export class WhatsAppWebhookController {
   private readonly logger = new Logger(WhatsAppWebhookController.name);
-  private readonly seen = new RecentMessageIds();
 
   constructor(
     private readonly handleInbound: HandleInboundMessage,
     @Inject(WHATSAPP_CONFIG) private readonly config: WhatsAppConfig,
+    @Inject(PROCESSED_MESSAGES) private readonly processed: ProcessedMessages,
   ) {}
 
   /** Meta's subscription check: echo hub.challenge when hub.verify_token matches ours. */
@@ -85,7 +71,8 @@ export class WhatsAppWebhookController {
   @UseGuards(MetaSignatureGuard)
   async receive(@Req() req: Request): Promise<void> {
     for (const message of extractTextMessages(req.body)) {
-      if (!this.seen.add(message.id)) continue;
+      // Marked before handling: a message that fails is logged, not retried (Meta would redeliver for days).
+      if (!(await this.processed.markIfNew(message.id))) continue;
       try {
         await this.handleInbound.execute({ from: message.from, text: message.text });
       } catch (error) {
