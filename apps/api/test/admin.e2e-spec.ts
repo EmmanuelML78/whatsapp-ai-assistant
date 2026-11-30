@@ -47,6 +47,25 @@ describe('Admin API (e2e)', () => {
 
     await start(undefined);
     await request(app.getHttpServer()).get('/conversations').set({ authorization: 'Bearer ' }).expect(401);
+    await request(app.getHttpServer()).get('/conversations').set({ authorization: 'Bearer undefined' }).expect(401);
+  });
+
+  it('accepts only the exact "Bearer <token>" form on every admin route', async () => {
+    await start('test-admin-token');
+    const routes: [string, string][] = [
+      ['get', '/conversations'],
+      ['get', '/conversations/id-1'],
+      ['post', '/conversations/id-1/agent-messages'],
+      ['post', '/conversations/id-1/return-to-bot'],
+      ['get', '/appointments'],
+      ['get', '/metrics'],
+    ];
+    const badHeaders = ['bearer test-admin-token', 'test-admin-token', 'Bearer  test-admin-token', 'Bearer test-admin-tokenX', 'Basic test-admin-token'];
+    for (const [method, path] of routes) {
+      for (const authorization of badHeaders) {
+        await request(app.getHttpServer())[method as 'get' | 'post'](path).set({ authorization }).send({ text: 'Hola' }).expect(401);
+      }
+    }
   });
 
   it('lets the owner take over a conversation, reply, and give it back to the bot', async () => {

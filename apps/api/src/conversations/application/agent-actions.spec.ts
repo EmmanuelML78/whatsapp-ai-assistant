@@ -19,6 +19,7 @@ async function setup() {
   return {
     conversations,
     sent,
+    lock,
     reply: new ReplyAsAgent(conversations, messaging, runtime, lock),
     returnToBot: new ReturnToBot(conversations, runtime, lock),
   };
@@ -52,6 +53,31 @@ describe('ReplyAsAgent', () => {
     const { reply, sent } = await setup();
     await expect(reply.execute({ conversationId: 'nope', text: 'Hola' })).resolves.toBeUndefined();
     expect(sent).toEqual([]);
+  });
+});
+
+describe('ReplyAsAgent with inbound messages', () => {
+  it('keeps every message when staff and the patient write at the same time', async () => {
+    const { reply, conversations, lock } = await setup();
+    // An inbound handler that, like HandleInboundMessage, reads, yields and saves under the same lock.
+    const inbound = (text: string) =>
+      lock.runExclusive('573001112233', async () => {
+        const conversation = (await conversations.findByPhone('573001112233'))!;
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        conversation.receive(text, now);
+        await conversations.save(conversation);
+      });
+
+    await Promise.all([
+      inbound('uno'),
+      reply.execute({ conversationId: 'conv-1', text: 'Hola, soy Laura.' }),
+      inbound('dos'),
+      reply.execute({ conversationId: 'conv-1', text: '¿En qué te ayudo?' }),
+    ]);
+
+    const texts = (await conversations.findById('conv-1'))!.messages.map((m) => m.text);
+    expect(texts).toEqual(expect.arrayContaining(['Hola', 'uno', 'dos', 'Hola, soy Laura.', '¿En qué te ayudo?']));
+    expect(texts).toHaveLength(5);
   });
 });
 
