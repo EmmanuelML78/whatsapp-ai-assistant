@@ -5,6 +5,7 @@
     "test": "pnpm -r test",
     "test:e2e": "pnpm -r test:e2e",
     "build": "pnpm -r build",
-    "dev:api": "pnpm --filter api start:dev"
+    "dev:api": "pnpm --filter api start:dev",
+    "dev:web": "pnpm --filter web dev"
   }
 }

@@ -1,0 +1,449 @@
+/*
+ * Front desk of a dental clinic. Enamel white and pine ink stay quiet;
+ * gum pink is reserved for one thing only: someone is waiting for a person.
+ */
+:root {
+  color-scheme: light dark;
+  --enamel: light-dark(#f7f9f8, #121a19);
+  --surface: light-dark(#ffffff, #1a2423);
+  --ink: light-dark(#17312e, #e4ece9);
+  --shade: light-dark(#5a6b67, #9aaba7);
+  --floss: light-dark(#dce5e1, #2c3a38);
+  --gum: light-dark(#c8405e, #f08aa0);
+  --gum-wash: light-dark(#fbe9ed, #3a2027);
+  --mint: light-dark(#1d725f, #6fcdb3);
+  --mint-wash: light-dark(#e3f1ec, #173029);
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-3: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+  --space: 1rem;
+  --measure: 68ch;
+  --radius-bubble: 1.1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--enamel);
+  text-size-adjust: none;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+h1 {
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--enamel);
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--floss);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Page frame ---------- */
+
+.frame {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: calc(var(--space) * 1.5) var(--space) calc(var(--space) * 4);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding-block-end: var(--space);
+  border-block-end: 1px solid var(--floss);
+}
+
+.masthead .clinic {
+  font-weight: 700;
+}
+
+.masthead .clinic a {
+  text-decoration: none;
+}
+
+/* ---------- Inbox ---------- */
+
+.inbox {
+  display: grid;
+  gap: calc(var(--space) * 2.5);
+  padding-block-start: calc(var(--space) * 2);
+}
+
+@media (min-width: 60rem) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: start;
+  }
+}
+
+/* The one loud element: who is waiting for a person right now. */
+.queue-headline {
+  font-size: var(--step-3);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  max-inline-size: 22ch;
+}
+
+.queue-headline[data-waiting='true'] {
+  color: var(--gum);
+}
+
+.queue-note {
+  margin-block-start: 0.5rem;
+  color: var(--shade);
+  max-inline-size: var(--measure);
+}
+
+.group {
+  margin-block-start: calc(var(--space) * 2);
+}
+
+.group h2 {
+  font-size: var(--step-0);
+  font-weight: 700;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--floss);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.25rem 0.9rem;
+  align-items: baseline;
+  padding: 0.85rem 0.5rem;
+  border-block-end: 1px solid var(--floss);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.row .dot {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--mint);
+  translate: 0 -0.1rem;
+}
+
+.row[data-status='human'] .dot {
+  background: var(--gum);
+}
+
+.row .who {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row .when {
+  color: var(--shade);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+
+.row .preview {
+  grid-column: 2 / -1;
+  color: var(--shade);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row .why {
+  grid-column: 2 / -1;
+  font-size: var(--step--1);
+  color: var(--gum);
+}
+
+.empty {
+  padding-block: var(--space);
+  color: var(--shade);
+}
+
+/* ---------- Figures (metrics) ---------- */
+
+.figures {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: var(--space);
+  background: var(--surface);
+  border: 1px solid var(--floss);
+  border-radius: 0.75rem;
+}
+
+.figures h2 {
+  font-size: var(--step-0);
+}
+
+.figure-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  align-items: baseline;
+}
+
+.figures dt {
+  color: var(--shade);
+}
+
+.figures dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Conversation ---------- */
+
+.thread-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  max-inline-size: 52rem;
+  margin-inline: auto;
+}
+
+.thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem var(--space);
+  padding: var(--space);
+  border-block-end: 1px solid var(--floss);
+}
+
+.thread-head h1 {
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.back {
+  color: var(--shade);
+  font-size: var(--step--1);
+}
+
+.status {
+  font-size: var(--step--1);
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: var(--mint-wash);
+  color: var(--mint);
+}
+
+.status[data-status='human'] {
+  background: var(--gum-wash);
+  color: var(--gum);
+}
+
+.messages {
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--space);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Open on the newest message, without script where supported. */
+.messages > li:last-child {
+  scroll-initial-target: nearest;
+}
+
+.bubble {
+  max-inline-size: min(36rem, 85%);
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-bubble);
+  background: var(--surface);
+  border: 1px solid var(--floss);
+  align-self: flex-start;
+}
+
+.bubble[data-author='bot'],
+.bubble[data-author='agent'] {
+  align-self: flex-end;
+  border-color: transparent;
+}
+
+.bubble[data-author='bot'] {
+  background: var(--mint-wash);
+}
+
+.bubble[data-author='agent'] {
+  background: var(--ink);
+  color: var(--enamel);
+}
+
+.bubble p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble .meta {
+  display: block;
+  margin-block-start: 0.2rem;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.composer {
+  display: grid;
+  gap: 0.5rem;
+  padding: var(--space);
+  border-block-start: 1px solid var(--floss);
+  background: var(--enamel);
+}
+
+.composer .controls {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.composer textarea {
+  flex: 1;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--floss);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 2lh;
+  max-block-size: 8lh;
+  resize: none;
+}
+
+.composer .hint,
+.form-error {
+  font-size: var(--step--1);
+}
+
+.composer .hint {
+  color: var(--shade);
+}
+
+.form-error {
+  color: var(--gum);
+}
+
+/* ---------- Sign in ---------- */
+
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: var(--space);
+}
+
+.sign-in form {
+  display: grid;
+  gap: 0.9rem;
+  inline-size: min(100%, 22rem);
+}
+
+.sign-in h1 {
+  font-size: var(--step-3);
+  line-height: 1.1;
+}
+
+.sign-in label {
+  font-weight: 700;
+}
+
+.sign-in input {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--floss);
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.8rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble:last-child {
+    animation: arrive 180ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.4rem;
+  }
+}
