@@ -6,6 +6,7 @@
     "test:e2e": "pnpm -r test:e2e",
     "build": "pnpm -r build",
     "dev:api": "pnpm --filter api start:dev",
-    "dev:web": "pnpm --filter web dev"
+    "dev:web": "pnpm --filter web dev",
+    "demo": "node scripts/demo.mjs"
   }
 }

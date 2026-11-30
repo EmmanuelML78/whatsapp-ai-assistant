@@ -10,6 +10,9 @@ const formatSlot = (date: Date) =>
     minute: '2-digit',
   }).format(date);
 
+/** Ends a sentence with one period: es-CO times already end in "a. m." or "p. m.". */
+const endSentence = (text: string) => (text.endsWith('.') ? text : `${text}.`);
+
 /** Fictional demo clinic. Customer-facing copy is Spanish because the sample business serves Colombian patients. */
 export const sampleClinic: ClinicProfile = {
   name: 'Clínica Dental Sonrisa',
@@ -49,10 +52,10 @@ export const sampleClinic: ClinicProfile = {
   messages: {
     greeting: '¡Hola! Soy el asistente de Clínica Dental Sonrisa. Puedo responder tus preguntas o agendar una cita.',
     handoff: 'Te comunico con una persona de nuestro equipo. Te responderá en breve.',
-    appointmentConfirmed: (name, start) => `Listo, ${name}. Tu cita quedó agendada para el ${formatSlot(start)}.`,
+    appointmentConfirmed: (name, start) => endSentence(`Listo, ${name}. Tu cita quedó agendada para el ${formatSlot(start)}`),
     appointmentUnavailable: (alternatives) =>
       alternatives.length
-        ? `Ese horario no está disponible. Te puedo ofrecer: ${alternatives.map(formatSlot).join('; ')}. ¿Cuál prefieres?`
+        ? `${endSentence(`Ese horario no está disponible. Te puedo ofrecer: ${alternatives.map(formatSlot).join('; ')}`)} ¿Cuál prefieres?`
         : 'Ese horario no está disponible y no encontré cupos cercanos. Te comunico con nuestro equipo.',
     missingCustomerName: 'Para agendar tu cita necesito tu nombre completo.',
   },
