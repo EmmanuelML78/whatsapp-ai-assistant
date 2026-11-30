@@ -1,8 +1,6 @@
-
+# WhatsApp AI Assistant for clinics
 
 https://github.com/user-attachments/assets/527c94c6-8663-4887-8d86-c1059bd56bde
-
-# WhatsApp AI Assistant for clinics
 
 A WhatsApp assistant for a (fictional) dental clinic in Medellín. It answers frequent questions, books appointments without double booking, and hands the conversation to a person when it is unsure or the patient asks. Staff see who is waiting, reply from an admin panel, and give the conversation back to the assistant.
 
