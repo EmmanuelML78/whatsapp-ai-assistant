@@ -268,9 +268,16 @@ try {
   await context.close();
   await browser.close();
 
-  const mp4 = join(out, 'demo.mp4');
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-movflags', '+faststart', mp4]);
+  const silent = join(out, 'demo-silent.mp4');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-an', silent]);
   renameSync(raw, join(out, 'raw.webm'));
+
+  // Original synthesized music bed, normalized for web and social video (-16 LUFS, -1.5 dBTP).
+  const duration = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', silent]).toString().trim();
+  const music = join(out, 'music.wav');
+  execFileSync('python', ['-I', join(import.meta.dirname, 'music.py'), duration, music], { stdio: 'inherit' });
+  const mp4 = join(out, 'demo.mp4');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', music, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4]);
   console.log(`Video: ${mp4}`);
 } finally {
   stopAll();
