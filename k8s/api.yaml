@@ -1,0 +1,111 @@
+# The WhatsApp AI Assistant API on Kubernetes: a Deployment that runs the pods,
+# and a Service that gives them one stable address.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wa-api
+  labels:
+    app: wa-api
+spec:
+  # ONE replica on purpose. The app runs its Drizzle migrations at startup
+  # (src/database/database.module.ts), which is only safe for a single instance.
+  # To scale past one, move migrations out of boot — run them once as a
+  # Kubernetes Job or an initContainer — then raise this number. See README.
+  replicas: 1
+
+  # How the Deployment finds the pods it owns: by this label.
+  selector:
+    matchLabels:
+      app: wa-api
+
+  template: # the pod blueprint the Deployment stamps out
+    metadata:
+      labels:
+        app: wa-api # must match selector.matchLabels above
+    spec:
+      # Don't start the API until Postgres answers on its port, so the startup
+      # migration doesn't crash-loop waiting for a database that isn't up yet.
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - "until nc -z wa-postgres 5432; do echo 'waiting for postgres'; sleep 2; done"
+
+      containers:
+        - name: api
+          # Locally built image (see README). IfNotPresent so the cluster uses
+          # the image you loaded instead of trying to pull it from a registry.
+          image: whatsapp-ai-assistant-api:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+
+          # Inject the ConfigMap and Secret from config.yaml as env vars. This is
+          # how the same image runs in dev, staging or prod with different config.
+          envFrom:
+            - configMapRef:
+                name: wa-api-config
+            - secretRef:
+                name: wa-api-secret
+
+          # ── Health probes ──────────────────────────────────────────────────
+          # The API has no /health route, so we check the TCP port. A dedicated
+          # health endpoint (e.g. @nestjs/terminus) is the natural next step.
+          #
+          # startupProbe: gives the app time to migrate + boot before the other
+          # probes kick in (up to 30 * 2s = 60s).
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          # livenessProbe: if this fails, Kubernetes restarts the pod.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          # readinessProbe: if this fails, the Service stops sending it traffic
+          # (but the pod is not restarted).
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+
+          # Tell the scheduler what the pod needs (requests) and cap what it may
+          # use (limits). Without this one pod can starve the whole node.
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          # Least privilege: no root, no new privileges, drop all Linux caps.
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wa-api
+  labels:
+    app: wa-api
+spec:
+  # ClusterIP: a stable in-cluster address in front of the pod(s). Reach it from
+  # your machine with `kubectl port-forward` (README), or put an Ingress in front
+  # of it for real external traffic.
+  type: ClusterIP
+  selector:
+    app: wa-api # routes to every pod carrying this label
+  ports:
+    - name: http
+      port: 3000 # the Service's port
+      targetPort: http # the container port named "http" (3000)

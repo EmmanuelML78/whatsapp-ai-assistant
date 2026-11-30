@@ -1,0 +1,73 @@
+# PostgreSQL for the API. A Deployment + Service, same pattern as the API itself.
+#
+# Storage note: this uses an emptyDir volume, which is ERASED when the pod
+# restarts — fine for a demo, wrong for real data. The real-world fix is a
+# PersistentVolumeClaim (a StatefulSet, ideally); see k8s/README.md.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wa-postgres
+  labels:
+    app: wa-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wa-postgres
+  template:
+    metadata:
+      labels:
+        app: wa-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            # Demo credentials only — they match DATABASE_URL in config.yaml.
+            - name: POSTGRES_USER
+              value: "clinic"
+            - name: POSTGRES_PASSWORD
+              value: "clinic"
+            - name: POSTGRES_DB
+              value: "clinic"
+            # Point Postgres at a subdirectory of the mounted volume.
+            - name: PGDATA
+              value: "/var/lib/postgresql/data/pgdata"
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          # readinessProbe gates traffic: the Service only sends connections once
+          # pg_isready succeeds, so the API's wait-for-postgres step can trust it.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "clinic", "-d", "clinic"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wa-postgres
+  labels:
+    app: wa-postgres
+spec:
+  # ClusterIP (the default): reachable only inside the cluster, which is all the
+  # API needs. The stable name "wa-postgres" is what DATABASE_URL connects to.
+  selector:
+    app: wa-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

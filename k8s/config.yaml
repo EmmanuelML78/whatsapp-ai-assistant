@@ -1,0 +1,31 @@
+# Configuration for the API, split by sensitivity — a core Kubernetes idea:
+#   ConfigMap = non-secret settings (which adapter to use, the port, …)
+#   Secret    = sensitive values (tokens, DB password)
+# The Deployment injects both as environment variables (see api.yaml).
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wa-api-config
+  labels:
+    app: wa-api
+data:
+  # Everything here runs the app fully offline with safe defaults.
+  PORT: "3000"
+  ASSISTANT_PROVIDER: "rules" # offline rules engine; no Claude API key needed
+  MESSAGING_PROVIDER: "console" # log replies instead of sending real WhatsApp messages
+  PERSISTENCE: "postgres" # use the Postgres pod defined in postgres.yaml
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: wa-api-secret
+  labels:
+    app: wa-api
+type: Opaque
+# stringData lets you write plain values; Kubernetes base64-encodes them for you.
+# These are DEMO credentials only. For anything real, create the Secret from the
+# CLI (kubectl create secret …) and never commit it to git.
+stringData:
+  ADMIN_TOKEN: "dev-token"
+  DATABASE_URL: "postgres://clinic:clinic@wa-postgres:5432/clinic"

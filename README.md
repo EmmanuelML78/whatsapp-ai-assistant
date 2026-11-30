@@ -80,6 +80,18 @@ PERSISTENCE=postgres DATABASE_URL=postgres://clinic:clinic@localhost:5432/clinic
 
 Migrations in `apps/api/drizzle/` run at startup. After a schema change, run `pnpm --filter api db:generate` and commit the generated SQL.
 
+## Run on Kubernetes
+
+A `Dockerfile` for the API and plain Kubernetes manifests (Deployment + Service for the API and for Postgres, with a ConfigMap and Secret) live in [k8s/](k8s/). On a local cluster (Docker Desktop, minikube or kind):
+
+```bash
+docker build -f apps/api/Dockerfile -t whatsapp-ai-assistant-api:local .
+kubectl apply -f k8s/
+kubectl port-forward svc/wa-api 3000:3000
+```
+
+[k8s/README.md](k8s/README.md) has the full walk-through, including why the API runs a single replica (it migrates at startup) and how to scale past one.
+
 ## Connect WhatsApp
 
 Point the Meta webhook at `https://<your-host>/webhooks/whatsapp` (a tunnel for local tests) and subscribe to `messages`. The webhook answers Meta's verification challenge, checks the HMAC-SHA256 signature of the raw body before anything else, ignores statuses and media, and processes each message id once.

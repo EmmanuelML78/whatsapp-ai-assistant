@@ -1,0 +1,26 @@
+# Keep the Docker build context small and reproducible: never ship the host's
+# installed modules or build output into the image — the build recreates them.
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+*.tsbuildinfo
+
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Not needed to run the API.
+apps/web
+docs
+odd
+scripts
+README.md
+LICENSE
+Dockerfile
+.dockerignore
+k8s
