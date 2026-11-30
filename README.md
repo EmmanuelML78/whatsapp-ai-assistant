@@ -16,7 +16,7 @@ ADMIN_TOKEN=dev-token pnpm --filter api start   # API on http://localhost:3000, 
 ADMIN_TOKEN=dev-token pnpm demo                 # in a second terminal: a scripted walk-through
 ```
 
-The demo shows FAQ answers, a booking, a second patient asking for the same slot, a handoff to a person, a staff reply and the metrics.
+The demo shows FAQ answers, a booking, a second patient asking for the same slot, a handoff to a person, a staff reply and the metrics. `pnpm demo:video` records the same story as a 1080p video with Playwright and your installed Chrome (output in `scripts/demo-video/out/`).
 
 To see it in the panel:
 

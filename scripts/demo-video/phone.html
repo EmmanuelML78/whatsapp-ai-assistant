@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <title>Paciente</title>
+    <style>
+      /* A generic chat, deliberately not styled after any real messaging app. */
+      :root {
+        --enamel: #f7f9f8;
+        --ink: #17312e;
+        --shade: #5a6b67;
+        --floss: #dce5e1;
+        --mint: #1d725f;
+        --mint-wash: #e3f1ec;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 30% 20%, #e8efec, #cfdcd7);
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        color: var(--ink);
+      }
+      .phone {
+        width: 390px;
+        height: 640px;
+        border-radius: 44px;
+        background: var(--enamel);
+        border: 10px solid var(--ink);
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        overflow: hidden;
+        box-shadow: 0 30px 60px -20px rgb(23 49 46 / 0.45);
+      }
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid var(--floss);
+        background: #fff;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--mint);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      header strong { display: block; }
+      header span { font-size: 13px; color: var(--shade); }
+      .messages {
+        overflow-y: auto;
+        padding: 16px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .bubble {
+        max-width: 80%;
+        padding: 9px 13px;
+        border-radius: 18px;
+        font-size: 15px;
+        line-height: 1.4;
+        animation: arrive 220ms ease-out;
+      }
+      .bubble small { display: block; font-size: 11px; opacity: 0.7; margin-top: 3px; }
+      .me { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+      .clinic { align-self: flex-start; background: #fff; border: 1px solid var(--floss); border-bottom-left-radius: 6px; }
+      .clinic.staff { background: var(--mint-wash); border-color: transparent; }
+      .typing { align-self: flex-start; color: var(--shade); font-size: 13px; padding: 4px 6px; }
+      footer {
+        display: flex;
+        gap: 8px;
+        padding: 12px;
+        border-top: 1px solid var(--floss);
+        background: #fff;
+      }
+      footer .input {
+        flex: 1;
+        min-height: 40px;
+        border: 1px solid var(--floss);
+        border-radius: 20px;
+        padding: 9px 14px;
+        font-size: 15px;
+        color: var(--ink);
+      }
+      footer .input:empty::before { content: 'Mensaje'; color: var(--shade); }
+      footer .send {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--mint);
+      }
+      @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <header>
+        <div class="avatar">CS</div>
+        <div>
+          <strong>Clínica Dental Sonrisa</strong>
+          <span id="who">Chat con la clínica</span>
+        </div>
+      </header>
+      <div class="messages" id="messages"></div>
+      <footer>
+        <div class="input" id="input"></div>
+        <div class="send"></div>
+      </footer>
+    </div>
+    <script>
+      const messages = document.getElementById('messages');
+      const input = document.getElementById('input');
+      window.demo = {
+        reset(patient) {
+          messages.innerHTML = '';
+          input.textContent = '';
+          document.getElementById('who').textContent = `Chat de ${patient}`;
+        },
+        async type(text, delay = 28) {
+          for (const ch of text) {
+            input.textContent += ch;
+            await new Promise((r) => setTimeout(r, delay));
+          }
+        },
+        bubble(text, from, label) {
+          document.querySelector('.typing')?.remove();
+          input.textContent = '';
+          const b = document.createElement('div');
+          b.className = `bubble ${from}`;
+          b.textContent = text;
+          if (label) {
+            const s = document.createElement('small');
+            s.textContent = label;
+            b.append(s);
+          }
+          messages.append(b);
+          messages.scrollTop = messages.scrollHeight;
+        },
+        typing() {
+          const t = document.createElement('div');
+          t.className = 'typing';
+          t.textContent = 'La clínica está escribiendo…';
+          messages.append(t);
+          messages.scrollTop = messages.scrollHeight;
+        },
+      };
+    </script>
+  </body>
+</html>

@@ -5,3 +5,6 @@ dist/
 !.env.example
 coverage/
 *.tsbuildinfo
+
+# Rendered demo videos
+scripts/demo-video/out/

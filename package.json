@@ -7,6 +7,10 @@
     "build": "pnpm -r build",
     "dev:api": "pnpm --filter api start:dev",
     "dev:web": "pnpm --filter web dev",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "demo:video": "pnpm --filter api build && pnpm --filter web build && node --no-deprecation scripts/demo-video/record.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }
